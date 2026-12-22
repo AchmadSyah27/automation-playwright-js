@@ -122,16 +122,39 @@ test.only("[Positive] E2E Order item", async ({page}) => {
     //Melakukan perulangan untuk memilih country Indonesia
     for(let i=0; i<optionCount; ++i){
         const text = await dropdown.locator("button").nth(i).textContent();
-        if(text.trim() === " Indonesia"){
+        if(text === " Indonesia"){
             await dropdown.locator("button").nth(i).click();
             break;
         }
     }
     //Memastikan halaman pembayaran tampil
     expect(page.locator(".user__name [type='text']").first()).toHaveText(email);
+    //Melakukan click pada button place holder untuk submit payment
     await page.locator(".action__submit").click();
-    expect(page.locator("hero-primary")).toHaveText(" Thankyou for the order. ")
+    //Memastikan thank you page tampil
+    expect(page.locator(".hero-primary")).toHaveText(" Thankyou for the order. ");
+    //Melakukan ambil text dan menampilkan order-id ke dalam terminal
+    const orderId = await page.locator(".em-spacer-1 .ng-star-inserted").textContent();
+    console.log(orderId);
+
+    //Melakukan click pada menu Orders
+    await page.locator("[routerlink*='myorders']").first().click();
+    //Memastikan list order tampil
+    await page.locator("tbody").waitFor();
+    const rows = await page.locator("tbody tr");
+
+    //Melakukan perulangan untuk mengecek order id sudah tampil di halaman order history
+    for(let i = 0; i < await rows.count(); ++i){
+        //Menambahkan kondisi ketika order id cocok, maka click button view
+        const rowOrderId = await rows.nth(i).locator("th").textContent();
+        if (orderId.includes(rowOrderId)){
+            await rows.nth(i).locator("button").first().click();
+            break;
+        }
+    }
+    //Melakukan validasi pada halaman order summary berdasarkan order id
+    const orderIdDetails = await page.locator(".col-text").textContent()
+    expect(orderId.includes(orderIdDetails)).toBeTruthy();
 
 
-
-})
+});
